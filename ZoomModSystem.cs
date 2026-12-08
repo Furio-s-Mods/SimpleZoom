@@ -1,20 +1,20 @@
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
 using Vintagestory.Client.NoObf;
 
 namespace ZoomMod
 {
     public static class ZoomState
     {
-        public static bool Active { get; set; }
-        public static float Mag { get; set; } = 1.2f;
+        public static float CurrentMag { get; set; } = 1f;
 
         public static float ApplyFov(float fovRadians)
         {
-            if (!Active || Mag <= 1.001f) return fovRadians;
+            if (CurrentMag <= 1.001f) return fovRadians;
 
-            double halfTan = Math.Tan(fovRadians * 0.5) / Mag;
+            double halfTan = Math.Tan(fovRadians * 0.5) / CurrentMag;
             return (float)(2.0 * Math.Atan(halfTan));
         }
     }
@@ -40,6 +40,13 @@ namespace ZoomMod
         private bool _toggledOn;
         private bool _wasKeyDown;
 
+        // Smoothstep transition state
+        private float _desiredMag = 1f;
+        private float _startMag = 1f;
+        private float _targetMag = 1f;
+        private float _elapsed;
+        private float _duration;
+
         public double RenderOrder => 0.0;
         public int RenderRange => 0;
 
@@ -49,7 +56,6 @@ namespace ZoomMod
         {
             _capi = api;
             _config = ZoomConfig.LoadOrCreate(api);
-            ZoomState.Mag = _config.GetMagnification();
 
             api.Input.RegisterHotKey(HotKeyCode, "Zoom", GlKeys.Z, HotkeyType.CharacterControls);
             api.Event.RegisterRenderer(this, EnumRenderStage.Before, ModName);
@@ -61,13 +67,14 @@ namespace ZoomMod
 
         public void OnRenderFrame(float dt, EnumRenderStage stage)
         {
-            ZoomState.Mag = _config.GetMagnification();
+            float clampedDt = GameMath.Clamp(dt, 0f, 0.1f);
 
             if (_capi?.World?.Player?.Entity == null)
             {
                 _toggledOn = false;
                 _wasKeyDown = false;
-                ZoomState.Active = false;
+                SetDesiredMag(1f, instant: true);
+                UpdateMagnification(clampedDt);
                 return;
             }
 
@@ -75,7 +82,8 @@ namespace ZoomMod
             if (dialogOpen && !_config.AllowZoomWhenDialogOpen)
             {
                 _toggledOn = false;
-                ZoomState.Active = false;
+                SetDesiredMag(1f, instant: false);
+                UpdateMagnification(clampedDt);
                 return;
             }
 
@@ -87,29 +95,104 @@ namespace ZoomMod
             bool justPressed = isKeyDown && !_wasKeyDown;
             _wasKeyDown = isKeyDown;
 
+            bool wantZoom;
             if (_config.Mode == ZoomInputMode.Toggle)
             {
                 if (justPressed)
                 {
                     _toggledOn = !_toggledOn;
                 }
-                ZoomState.Active = _toggledOn;
+                wantZoom = _toggledOn;
             }
             else
             {
                 _toggledOn = false;
-                ZoomState.Active = isKeyDown;
+                wantZoom = isKeyDown;
             }
 
-            // Future hook point:
-            // if (_config.HideGuisWhileZooming && ZoomState.Active) { ... }
+            float configuredMag = _config.GetMagnification();
+            SetDesiredMag(wantZoom ? configuredMag : 1f, instant: false);
+            UpdateMagnification(clampedDt);
+        }
+
+        private void SetDesiredMag(float newDesiredMag, bool instant)
+        {
+            if (instant || !_config.EnableSmoothing)
+            {
+                _desiredMag = newDesiredMag;
+                _startMag = newDesiredMag;
+                _targetMag = newDesiredMag;
+                _elapsed = 0f;
+                _duration = 0f;
+                ZoomState.CurrentMag = newDesiredMag;
+                return;
+            }
+
+            if (Math.Abs(newDesiredMag - _desiredMag) < 0.0001f && Math.Abs(newDesiredMag - _targetMag) < 0.0001f)
+            {
+                return;
+            }
+
+            _desiredMag = newDesiredMag;
+            _startMag = ZoomState.CurrentMag;
+            _targetMag = newDesiredMag;
+            _elapsed = 0f;
+
+            float delta = Math.Abs(_targetMag - _startMag);
+            if (delta < 0.0001f)
+            {
+                _duration = 0.01f;
+                return;
+            }
+
+            bool isDropping = _targetMag < _startMag;
+            if (isDropping)
+            {
+                // Faster smoothstep on release or dialog interrupt
+                float dropScale = GameMath.Clamp(delta / 0.5f, 0.4f, 1.25f);
+                _duration = Math.Max(0.01f, _config.ZoomOutSeconds * dropScale);
+            }
+            else
+            {
+                // Duration scales with change, capped at ZoomInMaxSeconds
+                _duration = GameMath.Clamp(
+                    _config.ZoomInBaseSeconds + _config.ZoomInPerMagSeconds * delta,
+                    0.01f,
+                    _config.ZoomInMaxSeconds
+                );
+            }
+        }
+
+        private void UpdateMagnification(float dt)
+        {
+            if (!_config.EnableSmoothing || _duration <= 0f)
+            {
+                ZoomState.CurrentMag = _targetMag;
+                return;
+            }
+
+            _elapsed += dt;
+            float t = GameMath.Clamp(_elapsed / _duration, 0f, 1f);
+
+            // Cubic smoothstep: 3t^2 - 2t^3
+            float smoothT = t * t * (3f - 2f * t);
+            float nextMag = _startMag + (_targetMag - _startMag) * smoothT;
+
+            if (t >= 1f || Math.Abs(nextMag - _targetMag) < 0.0005f)
+            {
+                ZoomState.CurrentMag = _targetMag;
+            }
+            else
+            {
+                ZoomState.CurrentMag = nextMag;
+            }
         }
 
         private void OnLeaveWorld()
         {
             _toggledOn = false;
             _wasKeyDown = false;
-            ZoomState.Active = false;
+            SetDesiredMag(1f, instant: true);
         }
 
         public override void Dispose()
@@ -120,7 +203,6 @@ namespace ZoomMod
                 _capi.Event.UnregisterRenderer(this, EnumRenderStage.Before);
                 _capi.Event.LeaveWorld -= OnLeaveWorld;
             }
-            ZoomState.Active = false;
             base.Dispose();
         }
     }
