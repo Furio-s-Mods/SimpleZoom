@@ -4,7 +4,7 @@
   "modid": "simplezoom",
   "name": "Simple Zoom",
   "authors": ["Furio"],
-  "description": "Zoom mod.",
+  "description": "Just a Simple Zoom mod.",
   "version": "1.0.0",
   "dependencies": {
     "game": "1.22.0"

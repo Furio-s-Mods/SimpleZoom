@@ -1,4 +1,5 @@
 using Vintagestory.API.MathTools;
+using ZoomMod.Compatibility;
 
 namespace ZoomMod;
 
@@ -119,7 +120,7 @@ public static class ZoomState
 
     public static float ApplyFov(float fovRadians)
     {
-        if (!IsZoomed)
+        if (CompatibilityHelper.IsAnyActive || CurrentMag <= 1.001f) 
             return fovRadians;
 
         double halfTan = Math.Tan(fovRadians * 0.5) / CurrentMag;
@@ -129,6 +130,15 @@ public static class ZoomState
     public static void UpdateFrame(float dt, bool dialogOpen, bool isKeyDown)
     {
         if (dialogOpen && !Config.AllowZoomWhenDialogOpen)
+        {
+            _toggledOn = false;
+            _wasKeyDown = isKeyDown;
+            SetTarget(UnzoomedMag, instant: false);
+            Tick(dt);
+            return;
+        }
+
+        if (CompatibilityHelper.IsAnyActive)
         {
             _toggledOn = false;
             _wasKeyDown = isKeyDown;

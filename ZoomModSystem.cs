@@ -2,14 +2,15 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using ZoomMod.Compatibility;
 
 namespace ZoomMod
 {
-    public class SimpleFixedZoomModSystem : ModSystem, IRenderer
+    public class SimpleZoomModSystem : ModSystem, IRenderer
     {
-        private const string ModName = "simplefixedzoom";
+        public const string ModName = "simplezoom";
         private const string HarmonyId = $"{ModName}.client";
-        private const string HotKeyCode = "simplezoom-key";
+        private const string HotKeyCode = $"{ModName}-key";
 
         private ICoreClientAPI? _capi;
         private Harmony? _harmony;
@@ -22,14 +23,15 @@ namespace ZoomMod
         public override void StartClientSide(ICoreClientAPI api)
         {
             _capi = api;
-            ZoomState.Init(ZoomConfig.LoadOrCreate(api));
+            CompatibilityHelper.Initialize(api);
+            ZoomState.Init(ZoomConfig.LoadAndValidate(api));
 
             api.Input.RegisterHotKey(HotKeyCode, "Zoom", GlKeys.Z, HotkeyType.CharacterControls);
             api.Event.RegisterRenderer(this, EnumRenderStage.Before, ModName);
             api.Event.LeaveWorld += OnLeaveWorld;
 
             _harmony = new Harmony(HarmonyId);
-            _harmony.PatchAll(typeof(SimpleFixedZoomModSystem).Assembly);
+            _harmony.PatchAll(typeof(SimpleZoomModSystem).Assembly);
         }
 
         public void OnRenderFrame(float dt, EnumRenderStage stage)
@@ -53,6 +55,7 @@ namespace ZoomMod
 
         private void OnLeaveWorld()
         {
+            CompatibilityHelper.Reset();
             ZoomState.Reset();
         }
 

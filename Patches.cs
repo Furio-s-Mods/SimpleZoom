@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Vintagestory.Client.NoObf;
+using ZoomMod.Compatibility;
 
 namespace ZoomMod;
 
@@ -18,7 +19,7 @@ public static class LookSpeedPatch
     public static void Prefix(ClientMain __instance, out LookSpeedState __state)
     {
         __state = default;
-        if (__instance == null)
+        if (__instance == null || CompatibilityHelper.IsAnyActive)
             return;
 
         float scale = ZoomState.GetSensitivityScale();
@@ -28,7 +29,7 @@ public static class LookSpeedPatch
         ref float rotationSpeed = ref RotationSpeedRef(__instance);
         float original = rotationSpeed;
         __state = new LookSpeedState(original, modified: true);
-        rotationSpeed = original * scale;
+        rotationSpeed = MathF.Max(original * scale, 0.05f);
     }
 
     public static void Postfix(ClientMain __instance, in LookSpeedState __state)
