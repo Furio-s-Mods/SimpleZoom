@@ -34,20 +34,20 @@ jobs:
       - name: Package Mod Zip
         run: |
           mkdir -p dist
-          cp bin/Release/net10.0/ZoomButtonPatch.dll dist/ 2>/dev/null || true
+          cp bin/Release/net10.0/SimpleZoom.dll dist/ 2>/dev/null || true
           cp bin/Release/net10.0/modinfo.json dist/ 2>/dev/null || cp modinfo.json dist/ 2>/dev/null || true
           cp modicon.png dist/ 2>/dev/null || true
           cd dist
-          zip -r ../ZoomButtonPatch_${{ github.ref_name }}.zip .
+          zip -r ../SimpleZoom_${{ github.ref_name }}.zip .
 
       - name: Compute SHA256 Checksum
-        run: sha256sum ZoomButtonPatch_${{ github.ref_name }}.zip > ZoomButtonPatch_${{ github.ref_name }}.zip.sha256
+        run: sha256sum SimpleZoom_${{ github.ref_name }}.zip > SimpleZoom_${{ github.ref_name }}.zip.sha256
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ZoomButtonPatch_${{ github.ref_name }}.zip
-            ZoomButtonPatch_${{ github.ref_name }}.zip.sha256
+            SimpleZoom_${{ github.ref_name }}.zip
+            SimpleZoom_${{ github.ref_name }}.zip.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
