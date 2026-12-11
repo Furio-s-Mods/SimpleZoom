@@ -51,6 +51,7 @@ Want to contribute code or compile this mod locally? Please review the central [
 
 * **[Anego Studios](https://anegostudios.com)** — Vintage Story developers and API.
 * **GongerNonger** — For the original patch implementation in his [Telescopes & Sunglasses](https://mods.vintagestory.at/gongerstelescopes) mod.
+* Image from: https://github.com/q2apro/keyboard-keys-speedflips with License: Public Domain
 
 ## License
 
