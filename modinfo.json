@@ -5,7 +5,7 @@
   "name": "Simple Zoom",
   "authors": ["Furio"],
   "description": "Just a Simple Zoom mod.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "dependencies": {
     "game": "1.22.0"
   }

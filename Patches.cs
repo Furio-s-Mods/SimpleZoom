@@ -16,22 +16,43 @@ public static class LookSpeedPatch
     private static readonly AccessTools.FieldRef<ClientMain, float> RotationSpeedRef =
         AccessTools.FieldRefAccess<ClientMain, float>("rotationspeed");
 
+    private static float? _activeBaselineSpeed;
+
+    public static void Reset()
+    {
+        _activeBaselineSpeed = null;
+    }
+
+    [HarmonyPriority(Priority.High)]
     public static void Prefix(ClientMain __instance, out LookSpeedState __state)
     {
         __state = default;
-        if (__instance == null || CompatibilityHelper.IsAnyActive)
-            return;
-
-        float scale = ZoomState.GetSensitivityScale();
-        if (scale >= 0.999f)
+        if (__instance == null)
             return;
 
         ref float rotationSpeed = ref RotationSpeedRef(__instance);
-        float original = rotationSpeed;
-        __state = new LookSpeedState(original, modified: true);
-        rotationSpeed = MathF.Max(original * scale, 0.05f);
+        float current = rotationSpeed;
+
+        bool shouldZoom = !CompatibilityMaster.IsAnyActive && ZoomState.GetSensitivityScale() < 0.999f;
+        if (!shouldZoom)
+        {
+            if (_activeBaselineSpeed.HasValue)
+            {
+                rotationSpeed = _activeBaselineSpeed.Value;
+                _activeBaselineSpeed = null;
+            }
+            return;
+        }
+
+        float baseline = _activeBaselineSpeed ?? current;
+        _activeBaselineSpeed = baseline;
+
+        float scale = ZoomState.GetSensitivityScale();
+        __state = new LookSpeedState(baseline, modified: true);
+        rotationSpeed = MathF.Max(baseline * scale, 0.05f);
     }
 
+    [HarmonyPriority(Priority.Low)]
     public static void Postfix(ClientMain __instance, in LookSpeedState __state)
     {
         if (!__state.Modified || __instance == null)

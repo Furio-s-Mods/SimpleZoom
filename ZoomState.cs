@@ -120,7 +120,7 @@ public static class ZoomState
 
     public static float ApplyFov(float fovRadians)
     {
-        if (CompatibilityHelper.IsAnyActive || CurrentMag <= 1.001f) 
+        if (CurrentMag <= 1.001f || CompatibilityMaster.IsAnyActive)
             return fovRadians;
 
         double halfTan = Math.Tan(fovRadians * 0.5) / CurrentMag;
@@ -129,7 +129,10 @@ public static class ZoomState
 
     public static void UpdateFrame(float dt, bool dialogOpen, bool isKeyDown)
     {
-        if (dialogOpen && !Config.AllowZoomWhenDialogOpen)
+        bool blockedByDialog = dialogOpen && !Config.AllowZoomWhenDialogOpen;
+        bool blockedByExternal = CompatibilityMaster.IsAnyActive;
+
+        if (blockedByDialog)
         {
             _toggledOn = false;
             _wasKeyDown = isKeyDown;
@@ -137,8 +140,7 @@ public static class ZoomState
             Tick(dt);
             return;
         }
-
-        if (CompatibilityHelper.IsAnyActive)
+        if (blockedByExternal)
         {
             _toggledOn = false;
             _wasKeyDown = isKeyDown;

@@ -23,8 +23,8 @@ namespace ZoomMod
         public override void StartClientSide(ICoreClientAPI api)
         {
             _capi = api;
-            CompatibilityHelper.Initialize(api);
             ZoomState.Init(ZoomConfig.LoadAndValidate(api));
+            CompatibilityMaster.Initialize(api, ZoomState.Config);
 
             api.Input.RegisterHotKey(HotKeyCode, "Zoom", GlKeys.Z, HotkeyType.CharacterControls);
             api.Event.RegisterRenderer(this, EnumRenderStage.Before, ModName);
@@ -55,8 +55,9 @@ namespace ZoomMod
 
         private void OnLeaveWorld()
         {
-            CompatibilityHelper.Reset();
+            CompatibilityMaster.Reset();
             ZoomState.Reset();
+            LookSpeedPatch.Reset();
         }
 
         public override void Dispose()

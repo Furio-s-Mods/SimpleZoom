@@ -18,6 +18,18 @@ public class ZoomConfig
     public const int CurrentVersion = 1;
     public const float DefaultZoomValue = 150f;
 
+    private static readonly string[] SerializedKeys =
+    [
+        nameof(ConfigVersion),
+        nameof(Mode),
+        nameof(ModeDescription),
+        nameof(ZoomPercent),
+        nameof(AllowZoomWhenDialogOpen),
+        nameof(EnableSmoothing),
+        nameof(EnableSensitivityReduction),
+        nameof(DisableZoomWithCombatOverhaul)
+    ];
+
     public int ConfigVersion { get; set; } = CurrentVersion;
 
     /// <summary>
@@ -50,6 +62,11 @@ public class ZoomConfig
     /// Enables mouse sensitivity reduction proportional to magnification while zoomed in.
     /// </summary>
     public bool EnableSensitivityReduction { get; set; } = true;
+
+    /// <summary>
+    /// Prevent additional zoom while using CombatOverhaul ranged weapons.
+    /// </summary>
+    public bool DisableZoomWithCombatOverhaul { get; set; } = false;
 
     /// <summary>
     /// Base transition duration in seconds when zooming in.
@@ -123,9 +140,10 @@ public class ZoomConfig
                 }
             }
 
+            bool hasMissingKeys = HasMissingSerializedKeys(rawJson);
             bool wasSanitized = loadedConfig.ValidateAndSanitize();
 
-            if (wasUpgraded || wasSanitized)
+            if (wasUpgraded || wasSanitized || hasMissingKeys)
             {
                 api.StoreModConfig(loadedConfig, filename);
                 if (wasSanitized)
@@ -162,6 +180,19 @@ public class ZoomConfig
             api.StoreModConfig(fallbackConfig, filename);
             return fallbackConfig;
         }
+    }
+
+    private static bool HasMissingSerializedKeys(JsonObject rawJson)
+    {
+        foreach (string key in SerializedKeys)
+        {
+            if (!rawJson.KeyExists(key))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static ZoomConfig UpgradeFromOlderVersion(JsonObject oldJson, int oldVersion)

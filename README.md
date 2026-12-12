@@ -20,12 +20,13 @@ SimpleZoom uses explicit compatibility bridges to avoid fighting other zoom or o
 * **AstraTerra:** Yields while scoped/using an AstraTerra telescope.
 * **Furio's Telescope:** Yields while scoped/using a TelescopeMod optic.
 * **Telescopes & Sunglasses:** Yields while actively scoped.
+* **CombatOverhaulLibForked:** Option to yields while using modded ranged weapons for balance reasons.
 
 ---
 
 ## Configuration
 
-On first launch, a configuration file is generated in the `ModConfig` directory (`simplefixedzoom.json` / `<ModName>.json`). 
+On first launch, a configuration file is generated in the `ModConfig` directory (`simplezoom.json` / `<ModName>.json`). 
 Automatic file upgrade for new versions, obsolete files are kept with .bad extension.
 
 ### Main Parameters
@@ -36,6 +37,7 @@ Automatic file upgrade for new versions, obsolete files are kept with .bad exten
 * `AllowZoomWhenDialogOpen`: (Default: `false`) Allows zooming while a GUI dialog window is open.
 * `EnableSmoothing`: (Default: `true`) Enables smoothstep transitions when zooming in, with a faster transition back out.
 * `EnableSensitivityReduction`: (Default: `true`) Scales camera look speed while zoomed in so aiming stays controlled.
+* `DisableZoomWithCombatOverhaul`: (Default: `false`) Prevent additional zoom while using CombatOverhaul ranged weapons.
 
 ### How To Use
 
